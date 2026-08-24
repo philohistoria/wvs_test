@@ -1,0 +1,12 @@
+#!/bin/sh
+# Block committing any file >= 100MB.
+limit=104857600
+fail=0
+for f in $(git diff --cached --name-only --diff-filter=AM); do
+  size=$(git cat-file -s "$(git rev-parse ":$f")" 2>/dev/null || echo 0)
+  if [ "$size" -ge "$limit" ]; then
+    echo "ERROR: $f is $(($size / 1048576))MB (limit 100MB). Unstage it or add it to .gitignore." >&2
+    fail=1
+  fi
+done
+exit $fail
