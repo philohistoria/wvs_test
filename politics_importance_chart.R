@@ -1,3 +1,6 @@
+#  this is some edits by Han Zhang
+## hi??
+# fail
 # WVS Wave 7: country-level average of Q4 (importance of politics in life).
 # Q4 scale: 1 = very important ... 4 = not at all important; negative codes = missing.
 
