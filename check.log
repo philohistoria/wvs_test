@@ -1,0 +1,89 @@
+
+  ___  ____  ____  ____  ____ ®
+ /__    /   ____/   /   ____/      Stata 19.0
+___/   /   /___/   /   /___/       SE—Standard Edition
+
+ Statistics and Data Science       Copyright 1985-2025 StataCorp LLC
+                                   StataCorp
+                                   4905 Lakeway Drive
+                                   College Station, Texas 77845 USA
+                                   800-782-8272        https://www.stata.com
+                                   979-696-4600        service@stata.com
+
+Stata license: 120-user network perpetual
+Serial number: 401906301855
+  Licensed to: Software Services
+               Brown University
+
+Notes:
+      1. Stata is running in batch mode.
+      2. Unicode is supported; see help unicode_advice.
+      3. Maximum number of variables is set to 5,000 but can be increased;
+          see help set_maxvar.
+
+. do /private/tmp/claude-502/-Users-han-Downloads/fef66a30-1b73-41fe-a6cf-1caee
+> bd0c158/scratchpad/check.do 
+
+. import delimited "WVS_Cross-National_Wave_7_csv_v6_0.csv", varnames(1) case(l
+> ower) clear
+(encoding automatically selected: ISO-8859-1)
+(613 vars, 97,220 obs)
+
+. keep q1 q2 q3 q4 q5 q6 q164 q171 q173 q289
+
+. foreach v of varlist _all {
+  2.     replace `v' = . if `v' < 0
+  3. }
+(155 real changes made, 155 to missing)
+(312 real changes made, 312 to missing)
+(535 real changes made, 535 to missing)
+(1,090 real changes made, 1,090 to missing)
+(1,160 real changes made, 1,160 to missing)
+(926 real changes made, 926 to missing)
+(2,253 real changes made, 2,253 to missing)
+(1,212 real changes made, 1,212 to missing)
+(2,652 real changes made, 2,652 to missing)
+(1,363 real changes made, 1,363 to missing)
+
+. * the Q1-Q6 "important in life" battery should all be 1-4
+. summarize q1 q2 q3 q4 q5 q6
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+          q1 |     97,065    1.113141    .3650019          1          4
+          q2 |     96,908     1.70893    .7436065          1          4
+          q3 |     96,685    1.784796    .7870537          1          4
+          q4 |     96,130    2.601498    .9758401          1          4
+          q5 |     96,060    1.563814    .7923513          1          4
+-------------+---------------------------------------------------------
+          q6 |     96,294    1.988774    1.095859          1          4
+
+. * religion items should hang together; q4 (politics) should not
+. corr q6 q164 q171 q173 q4
+(obs=90,938)
+
+             |       q6     q164     q171     q173       q4
+-------------+---------------------------------------------
+          q6 |   1.0000
+        q164 |  -0.7108   1.0000
+        q171 |   0.5734  -0.5349   1.0000
+        q173 |   0.5944  -0.6248   0.5099   1.0000
+          q4 |   0.0555   0.0497   0.0151  -0.0348   1.0000
+
+
+. * q289 = religion of belonging; 0 = "do not belong to a denomination"
+. tabulate q289 if inlist(q289,0,1,2,5,9), summarize(q6) means freq
+
+            |      Summary of Q6
+       Q289 |        Mean       Freq.
+------------+------------------------
+          0 |   3.1279019      23,088
+          1 |   1.8220111      18,945
+          2 |    1.623489       7,859
+          5 |   1.2521018      25,335
+          9 |   2.0949099       1,886
+------------+------------------------
+      Total |   2.0122029      77,113
+
+. 
+end of do-file

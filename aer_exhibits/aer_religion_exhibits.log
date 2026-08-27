@@ -1,0 +1,713 @@
+
+  ___  ____  ____  ____  ____ ®
+ /__    /   ____/   /   ____/      Stata 19.0
+___/   /   /___/   /   /___/       SE—Standard Edition
+
+ Statistics and Data Science       Copyright 1985-2025 StataCorp LLC
+                                   StataCorp
+                                   4905 Lakeway Drive
+                                   College Station, Texas 77845 USA
+                                   800-782-8272        https://www.stata.com
+                                   979-696-4600        service@stata.com
+
+Stata license: 120-user network perpetual
+Serial number: 401906301855
+  Licensed to: Software Services
+               Brown University
+
+Notes:
+      1. Stata is running in batch mode.
+      2. Unicode is supported; see help unicode_advice.
+      3. Maximum number of variables is set to 5,000 but can be increased;
+          see help set_maxvar.
+
+. do aer_religion_exhibits.do 
+
+. *! AER-style exhibits for ONE variable: importance of religion in life.
+. *  Follows aer-tables-figures house style: booktabs rules, caption above the
+. *  table and below the figure, complete-sentence notes, vector (PDF) figure,
+. *  grayscale-legible, no color-only encoding.
+. *
+. *  Variable: WVS Wave 7 item Q6, "For each of the following, indicate how
+. *  important it is in your life: Religion." Asked 1 very important ... 4 not
+. *  at all important; negative codes are missing. Rescaled to a 0-100 index
+. *  running in the intuitive direction (100 = very important).
+. *
+. *  Exhibits: Table 1  tab1_religion_summary.tex
+. *            Figure 1 fig1_religion_country_means.pdf
+. *  Data     : religion_country_means_ci.csv
+. 
+. clear all
+
+. set more off
+
+. version 17
+
+. set linesize 200
+
+. 
+. di as text "=== START: $S_DATE $S_TIME ==="
+=== START: 26 Aug 2026 12:05:58 ===
+
+. 
+. local raw "/Users/han/Downloads/wvs_test/WVS_Cross-National_Wave_7_csv_v6_0.csv"
+
+. local out "/Users/han/Downloads/wvs_test/aer_exhibits"
+
+. 
+. *----------------------------------------------------------------- 1. load
+. di as text "--- import begin: $S_TIME ---"
+--- import begin: 12:05:58 ---
+
+. import delimited "`raw'", varnames(1) case(lower) clear
+(encoding automatically selected: ISO-8859-1)
+(613 vars, 97,220 obs)
+
+. di as text "--- import end:   $S_TIME  (N = " _N ") ---"
+--- import end:   12:06:01  (N = 97220) ---
+
+. 
+. keep b_country_alpha w_weight q6
+
+. rename b_country_alpha iso3
+
+. 
+. * WVS negative codes: -1 don't know, -2 no answer, -4 not asked, -5 missing.
+. replace q6 = . if q6 < 0
+(926 real changes made, 926 to missing)
+
+. 
+. *------------------------------------------------- 2. construct the variable
+. * 0-100 index, higher = religion more important.
+. gen double relimp = 100 * (4 - q6) / 3
+(926 missing values generated)
+
+. label var relimp "Importance of religion (0-100)"
+
+. 
+. * Response-category indicators, for Panel A.
+. gen byte c1 = 100*(q6==1) if !missing(q6)
+(926 missing values generated)
+
+. gen byte c2 = 100*(q6==2) if !missing(q6)
+(926 missing values generated)
+
+. gen byte c3 = 100*(q6==3) if !missing(q6)
+(926 missing values generated)
+
+. gen byte c4 = 100*(q6==4) if !missing(q6)
+(926 missing values generated)
+
+. label var c1 "\quad Very important (\%)"
+
+. label var c2 "\quad Rather important (\%)"
+
+. label var c3 "\quad Not very important (\%)"
+
+. label var c4 "\quad Not at all important (\%)"
+
+. 
+. count if missing(q6)
+  926
+
+. local nmiss  = r(N)
+
+. local nmissc = string(r(N), "%12.0fc")
+
+. count if !missing(q6)
+  96,294
+
+. local nresp  = r(N)
+
+. local nrespc = string(r(N), "%12.0fc")
+
+. local ntotc  = string(`nresp' + `nmiss', "%12.0fc")
+
+. 
+. *--------------------------------------------- 3. country means with 95% CI
+. di as text "--- svy mean begin: $S_TIME ---"
+--- svy mean begin: 12:06:01 ---
+
+. encode iso3, gen(cid)
+
+. levelsof iso3, local(codes)
+`"AND"' `"ARG"' `"ARM"' `"AUS"' `"BGD"' `"BOL"' `"BRA"' `"CAN"' `"CHL"' `"CHN"' `"COL"' `"CYP"' `"CZE"' `"DEU"' `"ECU"' `"EGY"' `"ETH"' `"GBR"' `"GRC"' `"GTM"' `"HKG"' `"IDN"' `"IND"' `"IRN"' `"IRQ"' 
+> `"JOR"' `"JPN"' `"KAZ"' `"KEN"' `"KGZ"' `"KOR"' `"LBN"' `"LBY"' `"MAC"' `"MAR"' `"MDV"' `"MEX"' `"MMR"' `"MNG"' `"MYS"' `"NGA"' `"NIC"' `"NIR"' `"NLD"' `"NZL"' `"PAK"' `"PER"' `"PHL"' `"PRI"' `"ROU"
+> ' `"RUS"' `"SGP"' `"SRB"' `"SVK"' `"THA"' `"TJK"' `"TUN"' `"TUR"' `"TWN"' `"UKR"' `"URY"' `"USA"' `"UZB"' `"VEN"' `"VNM"' `"ZWE"'
+
+. svyset [pweight = w_weight]
+
+Sampling weights: w_weight
+             VCE: linearized
+     Single unit: missing
+        Strata 1: <one>
+ Sampling unit 1: <observations>
+           FPC 1: <zero>
+
+. svy: mean relimp, over(cid)
+(running mean on estimation sample)
+
+Survey: Mean estimation
+
+Number of strata =      1         Number of obs   =     96,294
+Number of PSUs   = 96,294         Population size = 96,324.617
+                                  Design df       =     96,293
+
+--------------------------------------------------------------
+             |             Linearized
+             |       Mean   std. err.     [95% conf. interval]
+-------------+------------------------------------------------
+c.relimp@cid |
+        AND  |   34.49767    1.03062      32.47767    36.51767
+        ARG  |   57.47051   1.184957        55.148    59.79301
+        ARM  |   86.02232   .8065452       84.4415    87.60314
+        AUS  |   33.97389   1.126687       31.7656    36.18218
+        BGD  |   97.74436   .2967022      97.16283    98.32589
+        BOL  |   80.11951   .5913648      78.96044    81.27858
+        BRA  |   75.12806    .666748      73.82124    76.43488
+        CAN  |    38.2536   .6813001      36.91826    39.58894
+        CHL  |   53.78429   1.410272      51.02017    56.54841
+        CHN  |    24.4048   .5351631      23.35589    25.45371
+        COL  |   77.74123   .7855757      76.20151    79.28095
+        CYP  |   75.75814    .979064      73.83918    77.67709
+        CZE  |   25.90885   .9445334      24.05757    27.76012
+        DEU  |   42.18134   .8518275      40.51177    43.85091
+        ECU  |   77.32332   .8265994      75.70319    78.94344
+        EGY  |   99.11111   .1550264      98.80726    99.41496
+        ETH  |   97.53388   .2574788      97.02922    98.03853
+        GBR  |   35.71111   .9913793      33.76802     37.6542
+        GRC  |   76.83393   .9374268      74.99659    78.67128
+        GTM  |   76.29509   .8111645      74.70522    77.88496
+        HKG  |   38.07598   .7561491      36.59393    39.55802
+        IDN  |   99.30918   .1277721      99.05875    99.55961
+        IND  |   82.07877   .7341465      80.63986    83.51769
+        IRN  |   86.35959   .6403604      85.10449    87.61469
+        IRQ  |   94.41667   .4757511       93.4842    95.34913
+        JOR  |   98.08811   .2729582      97.55312    98.62311
+        JPN  |   24.80874   .8069222      23.22718     26.3903
+        KAZ  |   62.05417   .8927274      60.30443    63.80391
+        KEN  |   93.54414   .5200819      92.52478    94.56349
+        KGZ  |   79.09251   .8855329      77.35687    80.82814
+        KOR  |    43.2664   .8140521      41.67087    44.86193
+        LBN  |   84.61111   .6816844      83.27502     85.9472
+        LBY  |   99.16318   .1791466      98.81205    99.51431
+        MAC  |    39.6637   .8657822      37.96678    41.36062
+        MAR  |   95.80556   .3664151      95.08739    96.52372
+        MDV  |   98.45709   .2443342       97.9782    98.93598
+        MEX  |   71.57871   .8365514      69.93908    73.21834
+        MMR  |   92.94444   .4515401      92.05943    93.82946
+        MNG  |   39.39315   .7955516      37.83388    40.95242
+        MYS  |   87.30642   .6329516      86.06585      88.547
+        NGA  |   97.28112    .336265      96.62204     97.9402
+        NIC  |   82.16667   .7246418      80.74638    83.58696
+        NIR  |   48.84961   2.208616      44.52074    53.17847
+        NLD  |   27.60311   .7658423      26.10207    29.10415
+        NZL  |    32.2314   1.169255      29.93968    34.52313
+        PAK  |   95.07538   .3702448       94.3497    95.80105
+        PER  |   73.12442   .8331178      71.49152    74.75732
+        PHL  |   95.40224    .430297      94.55886    96.24562
+        PRI  |   82.65003   .8157969      81.05108    84.24898
+        ROU  |   73.61993   .9949912      71.66975     75.5701
+        RUS  |   51.42602   .8073411      49.84364     53.0084
+        SGP  |   63.21951   .7500139      61.74949    64.68953
+        SRB  |   54.80116   .9089396      53.01965    56.58268
+        SVK  |   48.65589   1.142619      46.41637    50.89541
+        THA  |   74.74699   .6987345      73.37748     76.1165
+        TJK  |   84.16667   .6731491       82.8473    85.48603
+        TUN  |   96.37922   .3482718      95.69661    97.06182
+        TUR  |   82.56538   .4894044      81.60615    83.52461
+        TWN  |   52.53474   .9764064        50.621    54.44849
+        UKR  |   58.44727    .959647      56.56637    60.32816
+        URY  |   40.41796   1.500169      37.47764    43.35827
+        USA  |   60.65409   .9213933      58.84817    62.46001
+        UZB  |   76.58245   .7251121      75.16124    78.00366
+        VEN  |   70.14006   .8482765      68.47744    71.80267
+        VNM  |   45.41667   .8701686      43.71115    47.12219
+        ZWE  |   95.28121   .3876506      94.52142      96.041
+--------------------------------------------------------------
+
+. di as text "--- svy mean end:   $S_TIME ---"
+--- svy mean end:   12:06:02 ---
+
+. 
+. *----------------------------------------------------------- 4. Table 1
+. di as text "--- table begin: $S_TIME ---"
+--- table begin: 12:06:02 ---
+
+. preserve
+
+. 
+.     * Panel A: pooled respondent level, within-country weights.
+.     eststo clear
+
+.     eststo panA: estpost tabstat c1 c2 c3 c4 relimp [aw = w_weight], ///
+>         statistics(mean sd) columns(statistics)
+
+Summary statistics: mean sd
+     for variables: c1 c2 c3 c4 relimp
+
+             |   e(mean)      e(sd) 
+-------------+----------------------
+          c1 |  46.97911   49.90892 
+          c2 |  21.07602   40.78505 
+          c3 |  18.24041   38.61792 
+          c4 |  13.70446   34.38962 
+      relimp |  67.10993   36.51802 
+
+. 
+.     * Panel B: the 66 country means, each country counted once.
+.     collapse (mean) relimp [aweight = w_weight], by(iso3)
+
+.     label var relimp "Country mean of the index"
+
+.     eststo panB: estpost tabstat relimp, ///
+>         statistics(mean sd min max) columns(statistics)
+
+Summary statistics: mean sd min max
+     for variables: relimp
+
+             |   e(mean)      e(sd)     e(min)     e(max) 
+-------------+--------------------------------------------
+      relimp |  68.77657   23.55862    24.4048   99.30918 
+
+.     local ncty = _N
+
+. 
+. restore
+
+. 
+. * Panel A fragment: opens the table, header, toprule.
+. esttab panA using "`out'/tab1_religion_summary.tex", replace ///
+>     fragment booktabs nomtitle nonumber label noobs nonotes ///
+>     cells("mean(fmt(1)) sd(fmt(1))") ///
+>     collabels(none) ///
+>     prehead("\begin{table}[t]" ///
+>             "  \centering" ///
+>             "  \caption{Importance of Religion in Life, World Values Survey Wave 7}" ///
+>             "  \label{tab:religion}" ///
+>             "  \begin{threeparttable}" ///
+>             "  \begin{tabular}{lcccc}" ///
+>             "  \toprule") ///
+>     posthead("  & Mean & SD & Min & Max \\" ///
+>              "  \midrule" ///
+>              "  \multicolumn{5}{l}{\textit{Panel A. Respondents, pooled across country samples}} \\") ///
+>     postfoot("")
+(output written to /Users/han/Downloads/wvs_test/aer_exhibits/tab1_religion_summary.tex)
+
+. 
+. * Panel B fragment: appends, then closes the table with the notes block.
+. esttab panB using "`out'/tab1_religion_summary.tex", append ///
+>     fragment booktabs nomtitle nonumber label noobs nonotes ///
+>     cells("mean(fmt(1)) sd(fmt(1)) min(fmt(1)) max(fmt(1))") ///
+>     collabels(none) ///
+>     prehead("  \multicolumn{5}{l}{\textit{Panel B. Country means, each country counted once}} \\") ///
+>     postfoot("  \midrule" ///
+>              "  Respondents & \multicolumn{4}{c}{`nrespc'} \\" ///
+>              "  Country samples & \multicolumn{4}{c}{`ncty'} \\" ///
+>              "  \bottomrule" ///
+>              "  \end{tabular}" ///
+>              "  \begin{tablenotes}[flushleft]" ///
+>              "  \footnotesize" ///
+>              "  \item Notes: The variable is World Values Survey item Q6, which asks respondents" ///
+>              "  how important religion is in their life on a four-point scale from very" ///
+>              "  important to not at all important. The index rescales that scale to run from" ///
+>              "  0 (not at all important) to 100 (very important) in equal steps, so it is an" ///
+>              "  ordinal scoring convention rather than a percentage. Panel A pools all" ///
+>              "  respondents and weights by the within-country design weight distributed" ///
+>              "  with the file; because the country samples are of similar size rather than" ///
+>              "  proportional to population, Panel A describes the pooled sample and is not an" ///
+>              "  estimate for the world population. Panel B treats each of the `ncty' country" ///
+>              "  samples as one observation. Sample: all respondents with a valid answer to Q6," ///
+>              "  `nrespc' of `ntotc' interviews conducted 2017--2022;" ///
+>              "  `nmiss' answers coded do not know, no answer, or missing are dropped." ///
+>              "  Source: World Values Survey Wave 7 cross-national file, version 6.0." ///
+>              "  \end{tablenotes}" ///
+>              "  \end{threeparttable}" ///
+>              "\end{table}")
+(output written to /Users/han/Downloads/wvs_test/aer_exhibits/tab1_religion_summary.tex)
+
+. 
+. di as text "--- table end: $S_TIME ---"
+--- table end: 12:06:02 ---
+
+. 
+. *------------------------------------------- 5. estimates into a dataset
+. di as text "--- extract begin: $S_TIME ---"
+--- extract begin: 12:06:02 ---
+
+. 
+. * esttab left its own e() behind - re-run the estimation we want to extract.
+. svy: mean relimp, over(cid)
+(running mean on estimation sample)
+
+Survey: Mean estimation
+
+Number of strata =      1         Number of obs   =     96,294
+Number of PSUs   = 96,294         Population size = 96,324.617
+                                  Design df       =     96,293
+
+--------------------------------------------------------------
+             |             Linearized
+             |       Mean   std. err.     [95% conf. interval]
+-------------+------------------------------------------------
+c.relimp@cid |
+        AND  |   34.49767    1.03062      32.47767    36.51767
+        ARG  |   57.47051   1.184957        55.148    59.79301
+        ARM  |   86.02232   .8065452       84.4415    87.60314
+        AUS  |   33.97389   1.126687       31.7656    36.18218
+        BGD  |   97.74436   .2967022      97.16283    98.32589
+        BOL  |   80.11951   .5913648      78.96044    81.27858
+        BRA  |   75.12806    .666748      73.82124    76.43488
+        CAN  |    38.2536   .6813001      36.91826    39.58894
+        CHL  |   53.78429   1.410272      51.02017    56.54841
+        CHN  |    24.4048   .5351631      23.35589    25.45371
+        COL  |   77.74123   .7855757      76.20151    79.28095
+        CYP  |   75.75814    .979064      73.83918    77.67709
+        CZE  |   25.90885   .9445334      24.05757    27.76012
+        DEU  |   42.18134   .8518275      40.51177    43.85091
+        ECU  |   77.32332   .8265994      75.70319    78.94344
+        EGY  |   99.11111   .1550264      98.80726    99.41496
+        ETH  |   97.53388   .2574788      97.02922    98.03853
+        GBR  |   35.71111   .9913793      33.76802     37.6542
+        GRC  |   76.83393   .9374268      74.99659    78.67128
+        GTM  |   76.29509   .8111645      74.70522    77.88496
+        HKG  |   38.07598   .7561491      36.59393    39.55802
+        IDN  |   99.30918   .1277721      99.05875    99.55961
+        IND  |   82.07877   .7341465      80.63986    83.51769
+        IRN  |   86.35959   .6403604      85.10449    87.61469
+        IRQ  |   94.41667   .4757511       93.4842    95.34913
+        JOR  |   98.08811   .2729582      97.55312    98.62311
+        JPN  |   24.80874   .8069222      23.22718     26.3903
+        KAZ  |   62.05417   .8927274      60.30443    63.80391
+        KEN  |   93.54414   .5200819      92.52478    94.56349
+        KGZ  |   79.09251   .8855329      77.35687    80.82814
+        KOR  |    43.2664   .8140521      41.67087    44.86193
+        LBN  |   84.61111   .6816844      83.27502     85.9472
+        LBY  |   99.16318   .1791466      98.81205    99.51431
+        MAC  |    39.6637   .8657822      37.96678    41.36062
+        MAR  |   95.80556   .3664151      95.08739    96.52372
+        MDV  |   98.45709   .2443342       97.9782    98.93598
+        MEX  |   71.57871   .8365514      69.93908    73.21834
+        MMR  |   92.94444   .4515401      92.05943    93.82946
+        MNG  |   39.39315   .7955516      37.83388    40.95242
+        MYS  |   87.30642   .6329516      86.06585      88.547
+        NGA  |   97.28112    .336265      96.62204     97.9402
+        NIC  |   82.16667   .7246418      80.74638    83.58696
+        NIR  |   48.84961   2.208616      44.52074    53.17847
+        NLD  |   27.60311   .7658423      26.10207    29.10415
+        NZL  |    32.2314   1.169255      29.93968    34.52313
+        PAK  |   95.07538   .3702448       94.3497    95.80105
+        PER  |   73.12442   .8331178      71.49152    74.75732
+        PHL  |   95.40224    .430297      94.55886    96.24562
+        PRI  |   82.65003   .8157969      81.05108    84.24898
+        ROU  |   73.61993   .9949912      71.66975     75.5701
+        RUS  |   51.42602   .8073411      49.84364     53.0084
+        SGP  |   63.21951   .7500139      61.74949    64.68953
+        SRB  |   54.80116   .9089396      53.01965    56.58268
+        SVK  |   48.65589   1.142619      46.41637    50.89541
+        THA  |   74.74699   .6987345      73.37748     76.1165
+        TJK  |   84.16667   .6731491       82.8473    85.48603
+        TUN  |   96.37922   .3482718      95.69661    97.06182
+        TUR  |   82.56538   .4894044      81.60615    83.52461
+        TWN  |   52.53474   .9764064        50.621    54.44849
+        UKR  |   58.44727    .959647      56.56637    60.32816
+        URY  |   40.41796   1.500169      37.47764    43.35827
+        USA  |   60.65409   .9213933      58.84817    62.46001
+        UZB  |   76.58245   .7251121      75.16124    78.00366
+        VEN  |   70.14006   .8482765      68.47744    71.80267
+        VNM  |   45.41667   .8701686      43.71115    47.12219
+        ZWE  |   95.28121   .3876506      94.52142      96.041
+--------------------------------------------------------------
+
+. 
+. local K = colsof(e(b))
+
+. matrix b  = e(b)'
+
+. matrix VV = vecdiag(e(V))'
+
+. 
+. clear
+
+. set obs `K'
+Number of observations (_N) was 0, now 66.
+
+. svmat double b,  names(m)
+number of observations will be reset to 66
+Press any key to continue, or Break to abort
+Number of observations (_N) was 0, now 66.
+
+. svmat double VV, names(v)
+
+. gen double se = sqrt(v1)
+
+. gen double lo = m1 - invnormal(0.975)*se
+
+. gen double hi = m1 + invnormal(0.975)*se
+
+. rename m1 relimp_mean
+
+. 
+. * Attach the ISO3 codes in the order encode() assigned them.
+. gen str3 iso = ""
+(66 missing values generated)
+
+. local j = 0
+
+. foreach c of local codes {
+  2.     local ++j
+  3.     replace iso = "`c'" in `j'
+  4. }
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+
+. 
+. * Readable country names.
+. gen str24 cname = iso
+
+. foreach p in "AND Andorra" "ARG Argentina" "ARM Armenia" "AUS Australia" ///
+>     "BGD Bangladesh" "BOL Bolivia" "BRA Brazil" "CAN Canada" "CHL Chile" ///
+>     "CHN China" "COL Colombia" "CYP Cyprus" "CZE Czechia" "DEU Germany" ///
+>     "ECU Ecuador" "EGY Egypt" "ETH Ethiopia" "GBR Great_Britain" ///
+>     "GRC Greece" "GTM Guatemala" "HKG Hong_Kong" "IDN Indonesia" ///
+>     "IND India" "IRN Iran" "IRQ Iraq" "JOR Jordan" "JPN Japan" ///
+>     "KAZ Kazakhstan" "KEN Kenya" "KGZ Kyrgyzstan" "KOR South_Korea" ///
+>     "LBN Lebanon" "LBY Libya" "MAC Macao" "MAR Morocco" "MDV Maldives" ///
+>     "MEX Mexico" "MMR Myanmar" "MNG Mongolia" "MYS Malaysia" "NGA Nigeria" ///
+>     "NIC Nicaragua" "NIR Northern_Ireland" "NLD Netherlands" ///
+>     "NZL New_Zealand" "PAK Pakistan" "PER Peru" "PHL Philippines" ///
+>     "PRI Puerto_Rico" "ROU Romania" "RUS Russia" "SGP Singapore" ///
+>     "SRB Serbia" "SVK Slovakia" "THA Thailand" "TJK Tajikistan" ///
+>     "TUN Tunisia" "TUR Turkey" "TWN Taiwan" "UKR Ukraine" ///
+>     "URY Uruguay" "USA United_States" "UZB Uzbekistan" "VEN Venezuela" ///
+>     "VNM Vietnam" "ZWE Zimbabwe" {
+  2.     local code : word 1 of `p'
+  3.     local nm   : word 2 of `p'
+  4.     replace cname = subinstr("`nm'", "_", " ", .) if iso == "`code'"
+  5. }
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+
+. 
+. keep iso cname relimp_mean se lo hi
+
+. order iso cname relimp_mean se lo hi
+
+. sort relimp_mean
+
+. list cname relimp_mean se lo hi in 1/5,  noobs abbrev(14)
+
+  +---------------------------------------------------------------+
+  |       cname   relimp_mean          se          lo          hi |
+  |---------------------------------------------------------------|
+  |       China     24.404801   .53516313   23.355901   25.453702 |
+  |       Japan     24.808743   .80692219   23.227205   26.390282 |
+  |     Czechia     25.908845   .94453339   24.057594   27.760097 |
+  | Netherlands      27.60311   .76584227   26.102087   29.104133 |
+  | New Zealand     32.231405   1.1692554   29.939706   34.523104 |
+  +---------------------------------------------------------------+
+
+. list cname relimp_mean se lo hi in -5/l, noobs abbrev(14)
+
+  +-------------------------------------------------------------+
+  |     cname   relimp_mean          se          lo          hi |
+  |-------------------------------------------------------------|
+  |    Jordan     98.088113   .27295819   97.553125   98.623101 |
+  |  Maldives     98.457088   .24433421   97.978202   98.935974 |
+  |     Egypt     99.111111   .15502636   98.807265   99.414957 |
+  |     Libya      99.16318   .17914659   98.812059   99.514301 |
+  | Indonesia      99.30918   .12777211   99.058751   99.559609 |
+  +-------------------------------------------------------------+
+
+. export delimited using "`out'/religion_country_means_ci.csv", replace
+file /Users/han/Downloads/wvs_test/aer_exhibits/religion_country_means_ci.csv saved
+
+. di as text "--- extract end: $S_TIME ---"
+--- extract end: 12:06:02 ---
+
+. 
+. *----------------------------------------------------------- 6. Figure 1
+. di as text "--- figure begin: $S_TIME ---"
+--- figure begin: 12:06:02 ---
+
+. 
+. * Rank on the y axis, most religious at the top.
+. gen int rank = _N - _n + 1
+
+. * Build the y-axis value label from the country names.
+. capture label drop ctylab
+
+. forvalues i = 1/`=_N' {
+  2.     local r = rank[`i']
+  3.     local n = cname[`i']
+  4.     label define ctylab `r' "`n'", modify
+  5. }
+
+. label values rank ctylab
+
+. 
+. summarize se, meanonly
+
+. local mse = string(r(mean), "%4.2f")
+
+. 
+. twoway ///
+>     (rcap lo hi rank, horizontal lcolor(gs7) lwidth(thin) msize(vtiny)) ///
+>     (scatter rank relimp_mean, mcolor(black) msymbol(O) msize(vsmall)) ///
+>     , ///
+>     ylabel(1(1)`=_N', valuelabel labsize(tiny) angle(0) nogrid notick) ///
+>     ytitle("") ///
+>     xlabel(0(20)100, labsize(vsmall) grid glcolor(gs14) glwidth(vthin)) ///
+>     xscale(range(0 100)) ///
+>     xtitle("Importance of religion in life" ///
+>            "(0 = not at all important, 100 = very important)", ///
+>            size(vsmall) margin(t=2)) ///
+>     legend(off) ///
+>     graphregion(color(white) margin(l=1 r=5 t=2 b=2)) ///
+>     plotregion(margin(b=2 t=2) lcolor(gs10) lwidth(vthin)) ///
+>     ysize(9.5) xsize(6) scheme(s1mono)
+
+. 
+. graph export "`out'/fig1_religion_country_means.pdf", replace
+file /Users/han/Downloads/wvs_test/aer_exhibits/fig1_religion_country_means.pdf saved as PDF format
+
+. graph export "`out'/fig1_religion_country_means.png", replace width(1400)
+file /Users/han/Downloads/wvs_test/aer_exhibits/fig1_religion_country_means.png written in PNG format
+
+. di as text "--- figure end: $S_TIME  (mean SE = `mse') ---"
+--- figure end: 12:06:03  (mean SE = 0.75) ---
+
+. 
+. di as text "=== DONE: $S_DATE $S_TIME ==="
+=== DONE: 26 Aug 2026 12:06:03 ===
+
+. 
+end of do-file

@@ -1,0 +1,17 @@
+\documentclass[11pt]{article}
+\usepackage{booktabs,threeparttable,graphicx}
+\usepackage[margin=1in]{geometry}
+\begin{document}
+\input{tab1_religion_summary.tex}
+\clearpage
+\begin{figure}[t]\centering
+\begin{threeparttable}
+\includegraphics[height=0.82\textheight]{fig1_religion_country_means.pdf}
+\caption{Importance of Religion in Life, by Country}
+\label{fig:religion}
+\begin{tablenotes}[flushleft]\footnotesize
+\item Notes: Each marker is the weighted mean of the 0--100 importance-of-religion index for one country sample; horizontal bars are 95\% confidence intervals built from design-weighted linearized standard errors. Countries are ordered by the mean. Sample: 96,294 respondents in 66 country samples, World Values Survey Wave 7 (2017--2022).
+\end{tablenotes}
+\end{threeparttable}
+\end{figure}
+\end{document}

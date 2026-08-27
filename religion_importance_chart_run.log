@@ -1,0 +1,8 @@
+[2026-08-25 11:00:35] Starting: loading data from WVS_Cross-National_Wave_7_csv_v6_0.csv
+[2026-08-25 11:00:35] Finished loading data: 97,220 rows
+[2026-08-25 11:00:35] Dropped 926 rows with missing/negative Q6; 96,294 rows remain
+[2026-08-25 11:00:35] Computed shares for 66 countries (total N = 96,294)
+[2026-08-25 11:00:35] Top 3 countries by share: [('EGY', 100.0), ('IDN', 99.8), ('ETH', 99.8)]
+[2026-08-25 11:00:35] Bottom 3 countries by share: [('CHN', 13.8), ('JPN', 16.1), ('CZE', 22.6)]
+[2026-08-25 11:00:35] Starting plot
+[2026-08-25 11:00:36] Finished plot; saved to wvs7_religion_importance_by_country_new.png

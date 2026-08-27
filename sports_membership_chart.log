@@ -1,0 +1,18 @@
+[2026-08-25 11:00:50] Loading data from WVS_Cross-National_Wave_7_csv_v6_0.csv ...
+[2026-08-25 11:00:50] Loaded 97,220 rows.
+[2026-08-25 11:00:50] Rows with valid Q98 (>=0): 95,876
+[2026-08-25 11:00:50] Countries: 66, total valid N: 95,876
+[2026-08-25 11:00:50] Top 3 countries by active sport-org membership share:
+                 share_active_pct     n
+B_COUNTRY_ALPHA                        
+TJK                     19.833333  1200
+USA                     19.346049  2569
+NGA                     17.512275  1222
+[2026-08-25 11:00:50] Bottom 3 countries by active sport-org membership share:
+                 share_active_pct     n
+B_COUNTRY_ALPHA                        
+EGY                      0.166806  1199
+SGP                      0.299551  2003
+JOR                      0.346620  1154
+[2026-08-25 11:00:50] Building plot ...
+[2026-08-25 11:00:51] Saved plot to wvs7_sports_membership_by_country.png

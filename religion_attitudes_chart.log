@@ -1,0 +1,294 @@
+
+  ___  ____  ____  ____  ____ ®
+ /__    /   ____/   /   ____/      Stata 19.0
+___/   /   /___/   /   /___/       SE—Standard Edition
+
+ Statistics and Data Science       Copyright 1985-2025 StataCorp LLC
+                                   StataCorp
+                                   4905 Lakeway Drive
+                                   College Station, Texas 77845 USA
+                                   800-782-8272        https://www.stata.com
+                                   979-696-4600        service@stata.com
+
+Stata license: 120-user network perpetual
+Serial number: 401906301855
+  Licensed to: Software Services
+               Brown University
+
+Notes:
+      1. Stata is running in batch mode.
+      2. Unicode is supported; see help unicode_advice.
+      3. Maximum number of variables is set to 5,000 but can be increased;
+          see help set_maxvar.
+
+. do religion_attitudes_chart.do 
+
+. *! WVS Wave 7: national averages of attitudes toward religion.
+. *  Input : WVS_Cross-National_Wave_7_csv_v6_0.csv (v6.0, 65 countries, 2017-2
+> 022)
+. *  Output: wvs7_religion_*.png and wvs7_religion_country_means.csv
+. *
+. *  Items used (negative codes are missing throughout):
+. *    Q6   How important is religion in your life? 1 very ... 4 not at all
+. *    Q164 How important is God in your life?      1 not at all ... 10 very
+. *    Q171 How often do you attend religious services? 1 more than once a week
+> ,
+. *         2 once a week, 3 once a month, 4 only on special holy days,
+. *         5 once a year, 6 less often, 7 never
+. *    Q173 Are you a religious person? 1 religious, 2 not religious, 3 convinc
+> ed atheist
+. *  All four are rescaled so that a higher score always means more religious.
+. 
+. clear all
+
+. set more off
+
+. version 17
+
+. 
+. local csv "WVS_Cross-National_Wave_7_csv_v6_0.csv"
+
+. 
+. *------------------------------------------------------------------ load data
+. import delimited "`csv'", varnames(1) case(lower) clear
+(encoding automatically selected: ISO-8859-1)
+(613 vars, 97,220 obs)
+
+. keep b_country_alpha a_year w_weight q6 q164 q171 q173
+
+. rename b_country_alpha iso3
+
+. 
+. foreach v of varlist q6 q164 q171 q173 {
+  2.     replace `v' = . if `v' < 0
+  3. }
+(926 real changes made, 926 to missing)
+(2,253 real changes made, 2,253 to missing)
+(1,212 real changes made, 1,212 to missing)
+(2,652 real changes made, 2,652 to missing)
+
+. 
+. *------------------------------------------------------- religiosity measures
+. * Importance of religion, 0-100 (100 = very important)
+. gen relimp = 100 * (4 - q6) / 3
+(926 missing values generated)
+
+. label var relimp "Importance of religion in life (0-100)"
+
+. 
+. * Importance of God, 1-10 as asked (10 = very important)
+. gen god = q164
+(2,253 missing values generated)
+
+. label var god "Importance of God in life (1-10)"
+
+. 
+. * Attends religious services at least once a month (percent)
+. gen attend = 100 * (q171 <= 3) if !missing(q171)
+(1,212 missing values generated)
+
+. label var attend "Attends religious services monthly or more (%)"
+
+. 
+. * Describes self as a religious person (percent)
+. gen relperson = 100 * (q173 == 1) if !missing(q173)
+(2,652 missing values generated)
+
+. label var relperson "Describes self as a religious person (%)"
+
+. 
+. *--------------------------------------------------------- national averages
+. collapse (mean) relimp god attend relperson (count) n = relimp ///
+>          [aweight = w_weight], by(iso3)
+(note: aweights not used to compute counts)
+
+. 
+. * collapse overwrites variable labels with "(mean) x" - restore them
+. label var relimp    "Importance of religion in life (0-100)"
+
+. label var god       "Importance of God in life (1-10)"
+
+. label var attend    "Attends religious services monthly or more (%)"
+
+. label var relperson "Describes self as a religious person (%)"
+
+. label var n         "Respondents answering Q6"
+
+. 
+. * Readable country names (fall back to the ISO3 code if unmatched)
+. gen str32 country = iso3
+
+. foreach p in "AND Andorra" "ARG Argentina" "ARM Armenia" "AUS Australia" ///
+>     "BGD Bangladesh" "BOL Bolivia" "BRA Brazil" "CAN Canada" "CHL Chile" ///
+>     "CHN China" "COL Colombia" "CYP Cyprus" "CZE Czechia" "DEU Germany" ///
+>     "ECU Ecuador" "EGY Egypt" "ETH Ethiopia" "GBR United_Kingdom" ///
+>     "GRC Greece" "GTM Guatemala" "HKG Hong_Kong_SAR" "IDN Indonesia" ///
+>     "IND India" "IRN Iran" "IRQ Iraq" "JOR Jordan" "JPN Japan" ///
+>     "KAZ Kazakhstan" "KEN Kenya" "KGZ Kyrgyzstan" "KOR South_Korea" ///
+>     "LBN Lebanon" "LBY Libya" "MAC Macao_SAR" "MAR Morocco" "MDV Maldives" //
+> /
+>     "MEX Mexico" "MMR Myanmar" "MNG Mongolia" "MYS Malaysia" "NGA Nigeria" //
+> /
+>     "NIC Nicaragua" "NIR Northern_Ireland" "NLD Netherlands" ///
+>     "NZL New_Zealand" "PAK Pakistan" "PER Peru" "PHL Philippines" ///
+>     "PRI Puerto_Rico" "ROU Romania" "RUS Russia" "SGP Singapore" ///
+>     "SRB Serbia" "SVK Slovakia" "THA Thailand" "TJK Tajikistan" ///
+>     "TUN Tunisia" "TUR Turkey" "TWN Taiwan_ROC" "UKR Ukraine" ///
+>     "URY Uruguay" "USA United_States" "UZB Uzbekistan" "VEN Venezuela" ///
+>     "VNM Vietnam" "ZWE Zimbabwe" {
+  2.     local code : word 1 of `p'
+  3.     local name : word 2 of `p'
+  4.     replace country = subinstr("`name'", "_", " ", .) if iso3 == "`code'"
+  5. }
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+(1 real change made)
+
+. label var country "Country"
+
+. 
+. order iso3 country relimp god attend relperson n
+
+. sort relimp
+
+. list country relimp god attend relperson in 1/5, noobs abbrev(12)
+
+  +----------------------------------------------------------+
+  |     country     relimp        god     attend   relperson |
+  |----------------------------------------------------------|
+  |       China    24.4048   2.768307   2.804859    15.74049 |
+  |       Japan   24.80874   4.521669   12.40713    16.09958 |
+  |     Czechia   25.90884   4.182236   11.81338    26.72563 |
+  | Netherlands   27.60311   3.740836   12.37113    37.45152 |
+  | New Zealand    32.2314   4.463316   16.79612    35.44699 |
+  +----------------------------------------------------------+
+
+. list country relimp god attend relperson in -5/l, noobs abbrev(12)
+
+  +--------------------------------------------------------+
+  |   country     relimp        god     attend   relperson |
+  |--------------------------------------------------------|
+  |    Jordan   98.08811   9.509607    56.6778    79.66386 |
+  |  Maldives   98.45708   9.875842   65.36965    85.28265 |
+  |     Egypt   99.11111   9.957357   58.94649        73.6 |
+  |     Libya   99.16318   9.882353   54.38298    75.64544 |
+  | Indonesia   99.30918   9.720432   77.84753    91.72633 |
+  +--------------------------------------------------------+
+
+. export delimited using "wvs7_religion_country_means.csv", replace
+file wvs7_religion_country_means.csv saved
+
+. 
+. *-------------------------------------------------------------------- figures
+. * One horizontal bar per country, sorted from most to least religious.
+. local i = 0
+
+. foreach v in relimp god attend relperson {
+  2.     local ++i
+  3.     local ttl : variable label `v'
+  4.     * Some items were not fielded everywhere (e.g. Q164 in Iraq); drop tho
+> se.
+.     count if missing(`v')
+  5.     if r(N) > 0 {
+  6.         display as text "`v' missing for:"
+  7.         list country if missing(`v'), noobs
+  8.     }
+  9.     graph hbar (asis) `v' if !missing(`v'), over(country, sort(`v') descen
+> ding ///
+>             label(labsize(vsmall))) ///
+>         bar(1, color("42 120 214")) ///
+>         ytitle("`ttl'", size(small)) ///
+>         title("Attitudes toward religion", size(medsmall)) ///
+>         subtitle("`ttl'" "Country means, World Values Survey Wave 7 (2017-202
+> 2)", ///
+>             size(vsmall)) ///
+>         note("Weighted by W_WEIGHT. Higher values = more religious.", ///
+>             size(vsmall)) ///
+>         ysize(9) xsize(6) scheme(s1color) name(g`i', replace)
+ 10.     graph export "wvs7_religion_`v'.png", replace width(1600)
+ 11. }
+  0
+file wvs7_religion_relimp.png written in PNG format
+  1
+god missing for:
+
+  +---------+
+  | country |
+  |---------|
+  |    Iraq |
+  +---------+
+file wvs7_religion_god.png written in PNG format
+  0
+file wvs7_religion_attend.png written in PNG format
+  0
+file wvs7_religion_relperson.png written in PNG format
+
+. 
+. display as text "Countries: " _N
+Countries: 66
+
+. 
+end of do-file
